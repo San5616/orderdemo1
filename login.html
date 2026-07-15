@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - DealKart</title>
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+  <header class="header">
+    <div class="container">
+      <div class="header-content">
+        <a href="index.html" class="logo"><div class="logo-icon">🛒</div><span>DealKart</span></a>
+        <div class="nav-buttons">
+          <a href="deals.html" class="btn btn-primary">View Deals</a>
+          <a href="track.html" class="btn btn-secondary">Track Order</a>
+          <a href="login.html" class="btn btn-outline">Login</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="login-section">
+    <div class="container">
+      <div class="login-container">
+        <h2 class="text-center" style="margin-bottom: 30px;">🔐 Welcome Back</h2>
+        <div class="login-tabs" id="loginTabs">
+          <div class="login-tab active" data-role="buyer" onclick="switchLoginTab('buyer')">👤 Buyer Login</div>
+          <div class="login-tab" data-role="mediator" onclick="switchLoginTab('mediator')">🤝 Mediator Login</div>
+        </div>
+        <div id="loginAlert"></div>
+        <form id="loginForm" onsubmit="handleLogin(event)">
+          <input type="hidden" id="loginRole" value="buyer">
+          <div class="form-group">
+            <label class="form-label">Mobile Number</label>
+            <input type="tel" id="mobileInput" class="form-input" placeholder="Enter 10-digit mobile number" maxlength="10" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <input type="password" id="passwordInput" class="form-input" placeholder="Enter your password" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" id="loginBtn">Login</button>
+        </form>
+        <div class="text-center mt-20">
+          <p style="color: var(--text-secondary); font-size: 14px;">Don't have an account? <a href="https://wa.me/917004984949" target="_blank" style="color: var(--accent-orange);">Contact Admin</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer"><div class="container"><div class="footer-bottom"><p>&copy; 2026 DealKart. All rights reserved.</p></div></div></footer>
+
+  <script src="app.js"></script>
+  <script>
+    let currentRole = 'buyer';
+    function switchLoginTab(role) {
+      currentRole = role;
+      document.getElementById('loginRole').value = role;
+      document.querySelectorAll('.login-tab').forEach(tab => tab.classList.toggle('active', tab.dataset.role === role));
+      document.getElementById('loginBtn').textContent = role === 'buyer' ? 'Login as Buyer' : 'Login as Mediator';
+    }
+
+    async function handleLogin(event) {
+      event.preventDefault();
+      const mobile = document.getElementById('mobileInput').value.trim(), password = document.getElementById('passwordInput').value, role = document.getElementById('loginRole').value;
+      if (!/^\d{10}$/.test(mobile)) { showAlert('Please enter a valid 10-digit mobile number', 'error'); return; }
+      if (password.length < 4) { showAlert('Password must be at least 4 characters', 'error'); return; }
+      const btn = document.getElementById('loginBtn'), originalText = btn.textContent;
+      btn.innerHTML = '<span class="loading"></span> Logging in...'; btn.disabled = true;
+      try {
+        const result = await DealKart.apiCall('login', 'POST', { mobile, password, role });
+        if (result.success && result.user) {
+          DealKart.setSession({ mobile: result.user.mobile, name: result.user.name, role: result.user.role, mediator_mobile: result.user.mediator_mobile });
+          showAlert('Login successful! Redirecting...', 'success');
+          setTimeout(() => { window.location.href = result.user.role === 'mediator' ? 'mediator-dashboard.html' : 'buyer-dashboard.html'; }, 1000);
+        } else { showAlert(result.error || 'Invalid credentials.', 'error'); btn.textContent = originalText; btn.disabled = false; }
+      } catch (error) { showAlert('Network error. Please try again.', 'error'); btn.textContent = originalText; btn.disabled = false; }
+    }
+
+    function showAlert(message, type) {
+      const alertContainer = document.getElementById('loginAlert');
+      alertContainer.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+      if (type === 'success') setTimeout(() => alertContainer.innerHTML = '', 3000);
+    }
+
+    document.getElementById('mobileInput').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
+    window.addEventListener('DOMContentLoaded', () => {
+      const session = DealKart.getSession();
+      if (session) window.location.href = session.role === 'mediator' ? 'mediator-dashboard.html' : 'buyer-dashboard.html';
+    });
+  </script>
+</body>
+</html>

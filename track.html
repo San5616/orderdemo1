@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Track Order - DealKart</title>
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+  <header class="header">
+    <div class="container">
+      <div class="header-content">
+        <a href="index.html" class="logo"><div class="logo-icon">🛒</div><span>DealKart</span></a>
+        <div class="nav-buttons">
+          <a href="deals.html" class="btn btn-primary">View Deals</a>
+          <a href="track.html" class="btn btn-secondary">Track Order</a>
+          <a href="login.html" class="btn btn-outline">Login</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="track-section">
+    <div class="container">
+      <h1 class="section-title">🔍 Track Your Order</h1>
+      <div class="track-form">
+        <div class="form-group">
+          <label class="form-label">Order ID</label>
+          <input type="text" id="orderIdInput" class="form-input" placeholder="Enter your Order ID">
+        </div>
+        <button class="btn btn-primary btn-block" onclick="trackOrder()">Track Order</button>
+      </div>
+      <div id="orderResult" class="order-result hidden">
+        <div class="order-header">
+          <div><h3 id="orderProductName">Product</h3><p id="orderBuyerName" style="color: var(--text-secondary);">Buyer</p></div>
+          <span id="orderStatusBadge" class="status-badge status-pending">Pending</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 20px; margin-bottom: 30px;">
+          <div><p style="color: var(--text-muted); font-size: 13px;">Order ID</p><p id="orderDisplayId" style="font-weight: 600;">-</p></div>
+          <div><p style="color: var(--text-muted); font-size: 13px;">Cashback</p><p id="orderCashback" style="font-weight: 600; color: var(--success);">-</p></div>
+          <div><p style="color: var(--text-muted); font-size: 13px;">Platform</p><p id="orderPlatform" style="font-weight: 600;">-</p></div>
+          <div><p style="color: var(--text-muted); font-size: 13px;">Date</p><p id="orderDate" style="font-weight: 600;">-</p></div>
+        </div>
+        <h4 style="margin-bottom: 20px;">📋 Order Timeline</h4>
+        <div class="timeline" id="orderTimeline"></div>
+      </div>
+      <div id="emptyTrack" class="empty-state"><div class="empty-state-icon">📦</div><h3>Enter Order ID to Track</h3></div>
+      <div id="errorTrack" class="empty-state hidden"><div class="empty-state-icon">❌</div><h3>Order Not Found</h3><button class="btn btn-primary mt-20" onclick="resetTrack()">Try Again</button></div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-bottom"><p>&copy; 2026 DealKart. All rights reserved.</p></div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    const timelineSteps = [{ id: 'booked', label: 'Order Booked', icon: '📝' }, { id: 'order_form_filled', label: 'Order Form Filled', icon: '📋' }, { id: 'refund_form_filled', label: 'Refund Form Filled', icon: '💳' }, { id: 'verified', label: 'Verified', icon: '✅' }, { id: 'paid', label: 'Cashback Sent', icon: '💰' }];
+
+    async function trackOrder() {
+      const orderId = document.getElementById('orderIdInput').value.trim();
+      if (!orderId) { DealKart.showAlert('Please enter Order ID', 'error'); return; }
+      const btn = event.target, originalText = btn.textContent;
+      btn.innerHTML = '<span class="loading"></span> Tracking...'; btn.disabled = true;
+      try {
+        const url = new URL(CONFIG.API_URL); url.searchParams.append('action', 'trackOrder'); url.searchParams.append('id', orderId);
+        const response = await fetch(url.toString()), data = await response.json();
+        if (data.success && data.order) {
+          displayOrder(data.order);
+          document.getElementById('emptyTrack').classList.add('hidden');
+          document.getElementById('errorTrack').classList.add('hidden');
+          document.getElementById('orderResult').classList.remove('hidden');
+        } else showNotFound();
+      } catch (error) { showNotFound(); }
+      finally { btn.textContent = originalText; btn.disabled = false; }
+    }
+
+    function displayOrder(order) {
+      document.getElementById('orderProductName').textContent = order.product_name || order.product || 'Product';
+      document.getElementById('orderBuyerName').textContent = order.buyer_name || 'Buyer';
+      document.getElementById('orderDisplayId').textContent = order.id || order.order_id;
+      document.getElementById('orderCashback').textContent = DealKart.formatCurrency(order.cashback || 0);
+      document.getElementById('orderPlatform').textContent = order.platform || 'N/A';
+      document.getElementById('orderDate').textContent = DealKart.formatDate(order.created_at);
+      const statusBadge = document.getElementById('orderStatusBadge');
+      statusBadge.textContent = DealKart.formatStatus(order.status);
+      statusBadge.className = `status-badge ${DealKart.getStatusClass(order.status)}`;
+      document.getElementById('orderTimeline').innerHTML = renderTimeline(order);
+    }
+
+    function renderTimeline(order) {
+      const status = order.status?.toLowerCase() || 'booked';
+      const statusOrder = ['booked', 'order_form_filled', 'refund_form_filled', 'verified', 'paid'];
+      const currentIndex = statusOrder.indexOf(status);
+      return timelineSteps.map((step, index) => {
+        const isCompleted = index <= currentIndex, isActive = index === currentIndex;
+        return `<div class="timeline-item ${isCompleted ? 'completed' : ''} ${isActive ? 'active' : ''}">
+          <div class="timeline-dot"></div><div class="timeline-content"><h4>${step.icon} ${step.label}</h4><p>${isCompleted ? 'Completed' : 'Pending'}</p></div>
+        </div>`;
+      }).join('');
+    }
+
+    function showNotFound() {
+      document.getElementById('emptyTrack').classList.add('hidden');
+      document.getElementById('orderResult').classList.add('hidden');
+      document.getElementById('errorTrack').classList.remove('hidden');
+    }
+
+    function resetTrack() {
+      document.getElementById('orderIdInput').value = '';
+      document.getElementById('emptyTrack').classList.remove('hidden');
+      document.getElementById('errorTrack').classList.add('hidden');
+      document.getElementById('orderResult').classList.add('hidden');
+    }
+
+    document.getElementById('orderIdInput').addEventListener('keypress', (e) => { if (e.key === 'Enter') trackOrder(); });
+  </script>
+</body>
+</html>

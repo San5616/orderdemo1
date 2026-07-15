@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DealKart - Cashback Deals Platform</title>
+  <link rel="stylesheet" href="/index.css">
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="container">
+      <div class="header-content">
+        <a href="/index.html" class="logo">
+          <div class="logo-icon">🛒</div>
+          <span>DealKart</span>
+        </a>
+        <div class="nav-buttons">
+          <a href="/deals.html" class="btn btn-primary">View Deals</a>
+          <a href="/track.html" class="btn btn-secondary">Track Order</a>
+          <a href="/login.html" class="btn btn-outline">Buyer Login</a>
+          <a href="/login.html" class="btn btn-outline">Mediator Login</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="container">
+      <h1>Shop & Earn Cashback</h1>
+      <p>Get exclusive cashback deals on Amazon, Flipkart, Meesho and more. Shop your favorite products and earn real cash rewards instantly!</p>
+      <div class="hero-buttons">
+        <a href="/deals.html" class="btn btn-primary btn-lg">Browse Deals</a>
+        <a href="/login.html" class="btn btn-secondary btn-lg">Join Now</a>
+      </div>
+      
+      <!-- Live Deal Count -->
+      <div class="live-stats">
+        <h3>🔥 Live Deals Available</h3>
+        <div class="live-count" id="liveDealCount">0</div>
+        <p style="color: var(--text-secondary); margin-top: 10px;">Updated in real-time</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section class="how-it-works">
+    <div class="container">
+      <h2 class="section-title">How It Works</h2>
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-number">1</div>
+          <h3>Browse Deals</h3>
+          <p>Explore exclusive cashback deals on your favorite platforms like Amazon, Flipkart, and Meesho.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-number">2</div>
+          <h3>Place Order</h3>
+          <p>Click on the deal, place your order on the platform, and submit the order details through our portal.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-number">3</div>
+          <h3>Submit Refund Form</h3>
+          <p>After receiving the product, fill the refund form with your UPI/Bank details for cashback.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-number">4</div>
+          <h3>Get Cashback</h3>
+          <p>Once verified, your cashback is sent directly to your account. Track your order anytime!</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section class="how-it-works" style="background: var(--bg-secondary);">
+    <div class="container">
+      <h2 class="section-title">Why Choose DealKart?</h2>
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-number">💰</div>
+          <h3>Real Cashback</h3>
+          <p>Get actual cash rewards, not points or coupons. Money transferred directly to your account.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-number">🔒</div>
+          <h3>Secure & Trusted</h3>
+          <p>Your data is safe with us. We partner with verified sellers and platforms only.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-number">📱</div>
+          <h3>Easy Tracking</h3>
+          <p>Track your orders in real-time. Know exactly when your cashback will arrive.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-number">🎯</div>
+          <h3>Best Deals</h3>
+          <p>Curated deals with maximum cashback. We find the best offers so you don't have to.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA Section -->
+  <section class="hero">
+    <div class="container">
+      <h2>Ready to Start Saving?</h2>
+      <p>Join thousands of happy customers who are earning cashback on every purchase.</p>
+      <div class="hero-buttons">
+        <a href="/login.html" class="btn btn-primary btn-lg">Create Account</a>
+        <a href="/track.html" class="btn btn-secondary btn-lg">Track Order</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-content">
+        <div class="footer-section">
+          <h4>DealKart</h4>
+          <p>Your trusted cashback deals platform. Shop smart, earn more!</p>
+        </div>
+        <div class="footer-section">
+          <h4>Quick Links</h4>
+          <a href="/index.html">Home</a>
+          <a href="/deals.html">Deals</a>
+          <a href="/track.html">Track Order</a>
+          <a href="/login.html">Login</a>
+        </div>
+        <div class="footer-section">
+          <h4>Support</h4>
+          <a href="https://wa.me/917004984949" target="_blank">WhatsApp Support</a>
+          <a href="mailto:support@dealkart.com">Email Support</a>
+        </div>
+        <div class="footer-section">
+          <h4>Connect</h4>
+          <p>Admin: +91 70049 84949</p>
+          <p>Available 24/7</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2026 DealKart. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/app.js"></script>
+  <script>
+    // Load live deal count
+    async function loadLiveDealCount() {
+      try {
+        const result = await DealKart.apiCall('getDeals');
+        if (result.success && result.deals) {
+          const activeDeals = result.deals.filter(deal => deal.status === 'active').length;
+          document.getElementById('liveDealCount').textContent = activeDeals;
+        }
+      } catch (error) {
+        console.error('Error loading deal count:', error);
+        document.getElementById('liveDealCount').textContent = '25+';
+      }
+    }
+    
+    loadLiveDealCount();
+  </script>
+</body>
+</html>

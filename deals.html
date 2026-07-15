@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Deals - DealKart</title>
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+  <header class="header">
+    <div class="container">
+      <div class="header-content">
+        <a href="index.html" class="logo"><div class="logo-icon">🛒</div><span>DealKart</span></a>
+        <div class="nav-buttons">
+          <a href="deals.html" class="btn btn-primary">View Deals</a>
+          <a href="track.html" class="btn btn-secondary">Track Order</a>
+          <a href="login.html" class="btn btn-outline">Login</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="deals-section">
+    <div class="container">
+      <div class="deals-header">
+        <h1>🔥 Hot Deals</h1>
+        <div class="filter-buttons">
+          <button class="filter-btn active" data-filter="all">All Deals</button>
+          <button class="filter-btn" data-filter="Amazon">Amazon</button>
+          <button class="filter-btn" data-filter="Flipkart">Flipkart</button>
+          <button class="filter-btn" data-filter="Meesho">Meesho</button>
+        </div>
+      </div>
+      <div class="deals-grid" id="dealsGrid">
+        <div class="text-center" style="grid-column: 1/-1; padding: 60px;">
+          <div class="loading" style="width: 40px; height: 40px;"></div>
+          <p style="margin-top: 20px; color: var(--text-secondary);">Loading amazing deals...</p>
+        </div>
+      </div>
+      <div id="emptyDeals" class="empty-state hidden">
+        <div class="empty-state-icon">📦</div><h3>No deals available</h3><p>Check back soon for new deals!</p>
+      </div>
+    </div>
+  </section>
+
+  <div id="loginModal" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header"><h3>🔐 Login Required</h3><button class="modal-close" onclick="DealKart.closeModal('loginModal')">&times;</button></div>
+      <p style="color: var(--text-secondary); margin-bottom: 20px;">Login to view prices, cashback details, and book deals!</p>
+      <div style="display: flex; gap: 10px;">
+        <a href="login.html" class="btn btn-primary btn-block">Login Now</a>
+        <button class="btn btn-secondary" onclick="DealKart.closeModal('loginModal')">Continue Browsing</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-content">
+        <div class="footer-section"><h4>DealKart</h4><p>Your trusted cashback deals platform.</p></div>
+        <div class="footer-section"><h4>Quick Links</h4><a href="index.html">Home</a><a href="deals.html">Deals</a><a href="track.html">Track Order</a><a href="login.html">Login</a></div>
+        <div class="footer-section"><h4>Support</h4><a href="https://wa.me/917004984949" target="_blank">WhatsApp Support</a></div>
+        <div class="footer-section"><h4>Connect</h4><p>Admin: +91 70049 84949</p></div>
+      </div>
+      <div class="footer-bottom"><p>&copy; 2026 DealKart. All rights reserved.</p></div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    let allDeals = [], currentFilter = 'all';
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        renderDeals();
+      });
+    });
+
+    async function loadDeals() {
+      try {
+        const result = await DealKart.apiCall('getDeals');
+        if (result.success && result.deals) { allDeals = result.deals; renderDeals(); }
+        else showEmptyState();
+      } catch (error) {
+        document.getElementById('dealsGrid').innerHTML = '<div class="text-center" style="grid-column: 1/-1; padding: 60px;"><p style="color: var(--danger);">Failed to load deals.</p><button class="btn btn-primary mt-20" onclick="loadDeals()">Retry</button></div>';
+      }
+    }
+
+    function renderDeals() {
+      const session = DealKart.getSession(), isLoggedIn = session !== null;
+      let filteredDeals = currentFilter !== 'all' ? allDeals.filter(deal => deal.platform === currentFilter) : allDeals;
+      const dealsGrid = document.getElementById('dealsGrid'), emptyDeals = document.getElementById('emptyDeals');
+      if (filteredDeals.length === 0) { dealsGrid.innerHTML = ''; emptyDeals.classList.remove('hidden'); return; }
+      emptyDeals.classList.add('hidden');
+      dealsGrid.innerHTML = filteredDeals.map(deal => createDealCard(deal, isLoggedIn)).join('');
+      document.querySelectorAll('.request-deal-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => { e.preventDefault(); requestDeal(btn.dataset.dealId, btn.dataset.dealName); });
+      });
+    }
+
+    function createDealCard(deal, isLoggedIn) {
+      const platformClass = DealKart.getPlatformClass(deal.platform), spotsLeft = deal.spots || 10;
+      return `<div class="deal-card">
+        <img src="${deal.image || 'https://via.placeholder.com/300x200?text=Product'}" alt="${deal.name}" class="deal-image" onerror="this.src='https://via.placeholder.com/300x200?text=No+Image'">
+        <div class="deal-content">
+          <span class="platform-badge ${platformClass}">${deal.platform}</span>
+          <p class="deal-brand">${deal.brand || 'Brand'}</p>
+          <h3 class="deal-name">${deal.name}</h3>
+          <div class="deal-pricing">
+            <span class="deal-price">${isLoggedIn ? DealKart.formatCurrency(deal.price) : 'Login to View'}</span>
+            <span class="deal-cashback ${isLoggedIn ? '' : 'blurred'}">${isLoggedIn ? '+' + DealKart.formatCurrency(deal.cashback) + ' Cashback' : 'Cashback'}</span>
+          </div>
+          <p class="spots-left">🔥 Only ${spotsLeft} spots left!</p>
+          ${isLoggedIn ? `<button class="btn btn-primary btn-block request-deal-btn" data-deal-id="${deal.id}" data-deal-name="${deal.name}">🛍️ Request This Deal</button>` : '<div class="login-prompt">🔐 Login to Book This Deal</div>'}
+        </div>
+      </div>`;
+    }
+
+    async function requestDeal(dealId, dealName) {
+      const session = DealKart.getSession();
+      if (!session) { DealKart.openModal('loginModal'); return; }
+      if (!confirm(`Do you want to request this deal: ${dealName}?`)) return;
+      try {
+        const result = await DealKart.apiCall('requestDeal', 'POST', { buyer_mobile: session.mobile, buyer_name: session.name, deal_id: dealId, deal_name: dealName });
+        if (result.success) {
+          const message = `🛍️ *New Deal Request!*\n\n👤 Buyer: ${session.name}\n📱 Mobile: ${session.mobile}\n📦 Deal: ${dealName}`;
+          DealKart.sendWhatsApp(session.mediator_mobile || CONFIG.ADMIN_WHATSAPP, message);
+          DealKart.showAlert('Deal requested successfully!', 'success');
+        } else DealKart.showAlert(result.error || 'Failed to request deal.', 'error');
+      } catch (error) { DealKart.showAlert('Failed to request deal.', 'error'); }
+    }
+
+    function showEmptyState() { document.getElementById('dealsGrid').innerHTML = ''; document.getElementById('emptyDeals').classList.remove('hidden'); }
+    loadDeals();
+  </script>
+</body>
+</html>
