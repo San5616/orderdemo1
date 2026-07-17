@@ -1,0 +1,1545 @@
+// ============================================
+// SastaDeal — Google Apps Script Backend
+// ============================================
+// Deploy: Extensions > Apps Script > Deploy > Web App
+// Access: Anyone (or Anyone with Google account)
+// ============================================
+
+// ===== CONFIGURATION =====
+const SHEET_ID = 'YOUR_GOOGLE_SHEET_ID_HERE'; // Paste your Google Sheet ID
+const DRIVE_FOLDER_ID = 'YOUR_DRIVE_FOLDER_ID_HERE'; // Paste your Google Drive folder ID
+const ADMIN_PASSWORD = 'SastaDeal@2025';
+const CALLMEBOT_API_KEY = 'YOUR_CALLMEBOT_API_KEY';
+const ADMIN_WHATSAPP = '917004984949';
+
+// Sheet tab names
+const SHEETS = {
+  ORDERS: 'Orders',
+  TRACKING: 'Tracking',
+  ACCOUNTS: 'Accounts',
+  MEDIATOR: 'Mediator',
+  PLATFORM: 'Platform',
+  DEALS: 'Deals',
+  DASHBOARD: 'Dashboard',
+  INSTRUCTIONS: 'Instructions'
+};
+
+// ===== SETUP FUNCTION - RUN THIS FIRST =====
+function setupSheet() {
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+  
+  // 1. Orders Tab
+  let ordersSheet = ss.getSheetByName('Orders');
+  if (!ordersSheet) ordersSheet = ss.insertSheet('Orders');
+  ordersSheet.getRange(1, 1, 1, 20).setValues([[
+    'Timestamp', 'OrderNo', 'OrderedPlatform', 'AccountName', 'ProductName',
+    'SellerName', 'ProductLink', 'PlatformOrderID', 'PricePaid', 'Less',
+    'DealContactNo', 'MediatorName', 'OrderDate', 'ForWhom', 'UserID',
+    'BuyerLess', 'Notes', 'MediatorOrderForm', 'MediatorRefundForm', 'OrderScreenshot'
+  ]]);
+  ordersSheet.getRange(1, 1, 1, 20).setFontWeight('bold').setBackground('#4285f4').setFontColor('#ffffff');
+  ordersSheet.setFrozenRows(1);
+  
+  // 2. Tracking Tab
+  let trackingSheet = ss.getSheetByName('Tracking');
+  if (!trackingSheet) trackingSheet = ss.insertSheet('Tracking');
+  trackingSheet.getRange(1, 1, 1, 28).setValues([[
+    'OrderNo', 'OrderedPlatform', 'AccountName', 'ProductName', 'PlatformOrderID',
+    'PricePaid', 'Less', 'ToGet', 'ActualGot', 'OrderStatus',
+    'OrderDate', 'DeliveryDate', 'ReviewDate', 'ReviewLiveDate', 'RefundFormDate',
+    'RefundDate', 'MediatorName', 'BuyerToget', 'BuyerActualGot', 'PaymentMethod',
+    'PaymentStatus', 'PaymentDate', 'UserID', 'BuyerLess', 'ForWhom',
+    'Notes', 'ReviewLink', 'OrderScreenshot'
+  ]]);
+  trackingSheet.getRange(1, 1, 1, 28).setFontWeight('bold').setBackground('#4285f4').setFontColor('#ffffff');
+  trackingSheet.setFrozenRows(1);
+  
+  // 3. Accounts Tab
+  let accountsSheet = ss.getSheetByName('Accounts');
+  if (!accountsSheet) accountsSheet = ss.insertSheet('Accounts');
+  accountsSheet.getRange(1, 1, 1, 9).setValues([[
+    'UserID', 'Name', 'Account_Type', 'Mobile', 'WhatsApp',
+    'Parent_UserID', 'Email', 'Role', 'Password'
+  ]]);
+  accountsSheet.getRange(1, 1, 1, 9).setFontWeight('bold').setBackground('#4285f4').setFontColor('#ffffff');
+  accountsSheet.setFrozenRows(1);
+  
+  // 4. Mediator Tab
+  let mediatorSheet = ss.getSheetByName('Mediator');
+  if (!mediatorSheet) mediatorSheet = ss.insertSheet('Mediator');
+  mediatorSheet.getRange(1, 1, 1, 3).setValues([[
+    'Name', 'Contact', 'WhatsApp'
+  ]]);
+  mediatorSheet.getRange(1, 1, 1, 3).setFontWeight('bold').setBackground('#4285f4').setFontColor('#ffffff');
+  mediatorSheet.setFrozenRows(1);
+  
+  // 5. Platform Tab (Dropdown data)
+  let platformSheet = ss.getSheetByName('Platform');
+  if (!platformSheet) platformSheet = ss.insertSheet('Platform');
+  platformSheet.getRange(1, 1, 1, 3).setValues([[
+    'Platform', 'OrderStatus', 'DealContactNo'
+  ]]);
+  platformSheet.getRange(1, 1, 1, 3).setFontWeight('bold').setBackground('#4285f4').setFontColor('#ffffff');
+  platformSheet.setFrozenRows(1);
+  
+  // Add dropdown data
+  const platforms = ['Amazon', 'Flipkart', 'Meesho', 'Myntra', 'Blinkit', 'Amz_Rating'];
+  platforms.forEach((p, i) => {
+    platformSheet.getRange(i + 2, 1).setValue(p);
+  });
+  
+  const statuses = ['Order Placed', 'Product Received', 'Reviewed', 'Review Live', 'Refund form filled', 'Got Refund'];
+  statuses.forEach((s, i) => {
+    platformSheet.getRange(i + 2, 2).setValue(s);
+  });
+  
+  const contacts = ['7004984949', '8271066951', '8228953219', '8541902293'];
+  contacts.forEach((c, i) => {
+    platformSheet.getRange(i + 2, 3).setValue(c);
+  });
+  
+  // 6. Deals Tab
+  let dealsSheet = ss.getSheetByName('Deals');
+  if (!dealsSheet) dealsSheet = ss.insertSheet('Deals');
+  dealsSheet.getRange(1, 1, 1, 10).setValues([[
+    'Deal_id', 'title', 'platform', 'product_url', 'price',
+    'Less_amount', 'instructions', 'image_url', 'status', 'created_at'
+  ]]);
+  dealsSheet.getRange(1, 1, 1, 10).setFontWeight('bold').setBackground('#4285f4').setFontColor('#ffffff');
+  dealsSheet.setFrozenRows(1);
+  
+  // 7. Dashboard Tab
+  let dashboardSheet = ss.getSheetByName('Dashboard');
+  if (!dashboardSheet) dashboardSheet = ss.insertSheet('Dashboard');
+  dashboardSheet.getRange(1, 1, 1, 2).setValues([['Metric', 'Value']]);
+  dashboardSheet.getRange(1, 1, 1, 2).setFontWeight('bold').setBackground('#4285f4').setFontColor('#ffffff');
+  dashboardSheet.setFrozenRows(1);
+  
+  // 8. Instructions Tab
+  let instructionsSheet = ss.getSheetByName('Instructions');
+  if (!instructionsSheet) instructionsSheet = ss.insertSheet('Instructions');
+  instructionsSheet.getRange(1, 1, 10, 1).setValues([
+    ['SastaDeal - Instructions'],
+    [''],
+    ['Purpose: Track order deals from multiple mediators'],
+    [''],
+    ['Status Flow:'],
+    ['1. Order Placed'],
+    ['2. Product Received'],
+    ['3. Reviewed'],
+    ['4. Review Live'],
+    ['5. Refund form filled → Got Refund']
+  ]);
+  instructionsSheet.getRange(1, 1).setFontWeight('bold').setFontSize(16);
+  
+  SpreadsheetApp.flush();
+  
+  return '✅ Sheet setup complete! All 8 tabs created with columns and sample data.';
+}
+
+// ===== WEB APP ENTRY POINTS =====
+function doGet(e) {
+  return ContentService.createTextOutput(JSON.stringify({ status: 'SastaDeal API is running' }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    const data = JSON.parse(e.postData.contents);
+    const action = data.action;
+
+    let result;
+    switch (action) {
+      // Auth
+      case 'adminLogin': result = adminLogin(data); break;
+      case 'buyerLogin': result = buyerLogin(data); break;
+      case 'mediatorLogin': result = mediatorLogin(data); break;
+      case 'createAccount': result = createAccount(data); break;
+      case 'forgotPassword': result = forgotPassword(data); break;
+      case 'changePassword': result = changePassword(data); break;
+
+      // Orders
+      case 'getOrders': result = getOrders(data); break;
+      case 'getOrderByPlatformID': result = getOrderByPlatformID(data); break;
+      case 'addOrder': result = addOrder(data); break;
+      case 'addOrderBuyer': result = addOrderBuyer(data); break;
+      case 'updateOrderStatus': result = updateOrderStatus(data); break;
+      case 'updatePaymentStatus': result = updatePaymentStatus(data); break;
+      case 'getNextOrderNo': result = getNextOrderNo(); break;
+      case 'searchOrders': result = searchOrders(data); break;
+      case 'getBuyerOrders': result = getBuyerOrders(data); break;
+      case 'getMediatorOrders': result = getMediatorOrders(data); break;
+      case 'getRecentPayments': result = getRecentPayments(data); break;
+      case 'updateOrderDetails': result = updateOrderDetails(data); break;
+
+      // Tracking
+      case 'trackOrder': result = trackOrder(data); break;
+
+      // Dropdowns
+      case 'getDropdowns': result = getDropdowns(); break;
+      case 'getAccountsByParent': result = getAccountsByParent(data); break;
+      case 'getUserByAccount': result = getUserByAccount(data); break;
+
+      // Accounts / Mediators / Buyers
+      case 'getAllAccounts': result = getAllAccounts(); break;
+      case 'addMediator': result = addMediator(data); break;
+      case 'addBuyer': result = addBuyer(data); break;
+      case 'getMediators': result = getMediators(); break;
+      case 'getBuyers': result = getBuyers(); break;
+      case 'updateAccount': result = updateAccount(data); break;
+
+      // Deals
+      case 'getDeals': result = getDeals(data); break;
+      case 'addDeal': result = addDeal(data); break;
+      case 'updateDeal': result = updateDeal(data); break;
+      case 'deleteDeal': result = deleteDeal(data); break;
+
+      // Dashboard stats
+      case 'getDashboardStats': result = getDashboardStats(); break;
+
+      // WhatsApp
+      case 'sendWhatsApp': result = sendWhatsApp(data); break;
+      case 'sendOrderWhatsApp': result = sendOrderWhatsApp(data); break;
+
+      // Email
+      case 'sendEmail': result = sendEmailNotification(data); break;
+      case 'sendManualEmail': result = sendManualEmail(data); break;
+      case 'sendQueryEmail': result = sendQueryEmail(data); break;
+
+      // Image upload
+      case 'uploadImage': result = uploadImage(data); break;
+
+      // Fetch order by PlatformOrderID
+      case 'fetchByPlatformOrderID': result = fetchByPlatformOrderID(data); break;
+
+      // Deal request (buyer → admin notification, admin number hidden on server)
+      case 'requestDeal': result = requestDealAction(data); break;
+
+      default:
+        result = { success: false, error: 'Unknown action: ' + action };
+    }
+
+    return ContentService.createTextOutput(JSON.stringify(result))
+      .setMimeType(ContentService.MimeType.JSON);
+
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ success: false, error: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+// ===== HELPER FUNCTIONS =====
+function getSheet(name) {
+  return SpreadsheetApp.openById(SHEET_ID).getSheetByName(name);
+}
+
+function getSheetData(name) {
+  const sheet = getSheet(name);
+  if (!sheet) return { headers: [], rows: [] };
+  const data = sheet.getDataRange().getValues();
+  if (data.length < 2) return { headers: data[0] || [], rows: [] };
+  return { headers: data[0], rows: data.slice(1) };
+}
+
+function appendRow(sheetName, rowData) {
+  const sheet = getSheet(sheetName);
+  sheet.appendRow(rowData);
+  return true;
+}
+
+function generateId() {
+  return 'SD' + new Date().getTime() + Math.random().toString(36).substr(2, 5);
+}
+
+// ===== AUTH FUNCTIONS =====
+function adminLogin(data) {
+  if (data.password === ADMIN_PASSWORD) {
+    return { success: true, role: 'admin', name: 'Admin' };
+  }
+  return { success: false, error: 'Invalid admin password' };
+}
+
+function buyerLogin(data) {
+  const { mobile, email, password } = data;
+  const sheetData = getSheetData(SHEETS.ACCOUNTS);
+
+  for (let i = 0; i < sheetData.rows.length; i++) {
+    const row = sheetData.rows[i];
+    const rowMobile = String(row[3] || '').trim();
+    const rowEmail = String(row[6] || '').trim();
+    const rowPassword = String(row[8] || row[4] || '').trim(); // Column H or use mobile as default
+    const rowRole = String(row[7] || '').trim().toLowerCase();
+
+    // Check for buyer role
+    if (rowRole === 'buyer' || rowRole === 'user') {
+      if ((mobile && rowMobile === String(mobile).trim()) ||
+          (email && rowEmail.toLowerCase() === String(email).toLowerCase().trim())) {
+        // Check password - if no password set, use mobile/email as password
+        const storedPass = rowPassword || rowMobile || rowEmail;
+        if (storedPass === password || !password) {
+          return {
+            success: true,
+            role: 'buyer',
+            name: row[1] || '',
+            mobile: row[3] || '',
+            email: row[6] || '',
+            userId: row[0] || '',
+            parentId: row[5] || ''
+          };
+        }
+      }
+    }
+  }
+  return { success: false, error: 'Invalid credentials or account not found' };
+}
+
+function mediatorLogin(data) {
+  const { mobile, email, password } = data;
+  const sheetData = getSheetData(SHEETS.ACCOUNTS);
+
+  for (let i = 0; i < sheetData.rows.length; i++) {
+    const row = sheetData.rows[i];
+    const rowMobile = String(row[3] || '').trim();
+    const rowEmail = String(row[6] || '').trim();
+    const rowRole = String(row[7] || '').trim().toLowerCase();
+
+    if (rowRole === 'mediator') {
+      if ((mobile && rowMobile === String(mobile).trim()) ||
+          (email && rowEmail.toLowerCase() === String(email).toLowerCase().trim())) {
+        const rowPassword = String(row[8] || row[4] || '').trim();
+        const storedPass = rowPassword || rowMobile || rowEmail;
+        if (storedPass === password || !password) {
+          return {
+            success: true,
+            role: 'mediator',
+            name: row[1] || '',
+            mobile: row[3] || '',
+            email: row[6] || '',
+            userId: row[0] || ''
+          };
+        }
+      }
+    }
+  }
+  return { success: false, error: 'Invalid credentials or mediator account not found' };
+}
+
+function createAccount(data) {
+  const { name, mobile, email, password, role } = data;
+  const sheet = getSheet(SHEETS.ACCOUNTS);
+  const userId = 'U' + new Date().getTime();
+
+  // Check if mobile/email already exists
+  const sheetData = getSheetData(SHEETS.ACCOUNTS);
+  for (let i = 0; i < sheetData.rows.length; i++) {
+    const rowMobile = String(sheetData.rows[i][3] || '').trim();
+    const rowEmail = String(sheetData.rows[i][6] || '').trim();
+    if ((mobile && rowMobile === String(mobile).trim()) ||
+        (email && rowEmail.toLowerCase() === String(email).toLowerCase().trim())) {
+      return { success: false, error: 'Account with this mobile/email already exists' };
+    }
+  }
+
+  // Columns: UserID, Name, Account_Type, Mobile, WhatsApp, Parent_UserID, Email, Role, Password
+  sheet.appendRow([userId, name, role || 'buyer', mobile, mobile, '', email, role || 'buyer', password || mobile]);
+  return { success: true, userId: userId, message: 'Account created successfully' };
+}
+
+function forgotPassword(data) {
+  const { mobile, email } = data;
+  const sheetData = getSheetData(SHEETS.ACCOUNTS);
+
+  for (let i = 0; i < sheetData.rows.length; i++) {
+    const row = sheetData.rows[i];
+    const rowMobile = String(row[3] || '').trim();
+    const rowEmail = String(row[6] || '').trim();
+
+    if ((mobile && rowMobile === String(mobile).trim()) ||
+        (email && rowEmail.toLowerCase() === String(email).toLowerCase().trim())) {
+      const password = row[8] || row[4] || row[3] || 'default';
+      // Send password via email if available
+      if (rowEmail) {
+        try {
+          GmailApp.sendEmail(rowEmail, 'SastaDeal - Password Recovery',
+            'Your SastaDeal password is: ' + password + '\n\nPlease change it after login.');
+        } catch (e) {}
+      }
+      return { success: true, message: 'Password sent to your registered email/mobile', password: password };
+    }
+  }
+  return { success: false, error: 'Account not found with this mobile/email' };
+}
+
+function changePassword(data) {
+  const { mobile, email, oldPassword, newPassword } = data;
+  const sheet = getSheet(SHEETS.ACCOUNTS);
+  const sheetData = sheet.getDataRange().getValues();
+
+  for (let i = 1; i < sheetData.length; i++) {
+    const rowMobile = String(sheetData[i][3] || '').trim();
+    const rowEmail = String(sheetData[i][6] || '').trim();
+
+    if ((mobile && rowMobile === String(mobile).trim()) ||
+        (email && rowEmail.toLowerCase() === String(email).toLowerCase().trim())) {
+      sheet.getRange(i + 1, 9).setValue(newPassword);
+      return { success: true, message: 'Password changed successfully' };
+    }
+  }
+  return { success: false, error: 'Account not found' };
+}
+
+// ===== ORDER FUNCTIONS =====
+function getOrders(data) {
+  const sheetData = getSheetData(SHEETS.ORDERS);
+  const orders = sheetData.rows.map((row, idx) => {
+    const obj = {};
+    sheetData.headers.forEach((h, i) => { obj[h] = row[i]; });
+    obj._rowIndex = idx + 2; // +2 because row 1 is header, array is 0-indexed
+    return obj;
+  });
+  return { success: true, orders: orders, total: orders.length };
+}
+
+function getOrderByPlatformID(data) {
+  const { platformOrderId } = data;
+  const ordersData = getSheetData(SHEETS.ORDERS);
+  const trackingData = getSheetData(SHEETS.TRACKING);
+
+  // Search in Orders sheet
+  for (let i = 0; i < ordersData.rows.length; i++) {
+    const row = ordersData.rows[i];
+    if (String(row[7] || '').trim() === String(platformOrderId).trim()) {
+      const obj = {};
+      ordersData.headers.forEach((h, j) => { obj[h] = row[j]; });
+      obj._rowIndex = i + 2;
+      obj._sheet = 'Orders';
+
+      // Also get tracking info
+      for (let j = 0; j < trackingData.rows.length; j++) {
+        if (String(trackingData.rows[j][4] || '').trim() === String(platformOrderId).trim()) {
+          const tobj = {};
+          trackingData.headers.forEach((h, k) => { tobj[h] = trackingData.rows[j][k]; });
+          obj.tracking = tobj;
+          obj._trackingRowIndex = j + 2;
+          break;
+        }
+      }
+      return { success: true, order: obj };
+    }
+  }
+
+  // Search in Tracking sheet too
+  for (let i = 0; i < trackingData.rows.length; i++) {
+    const row = trackingData.rows[i];
+    if (String(row[4] || '').trim() === String(platformOrderId).trim()) {
+      const obj = {};
+      trackingData.headers.forEach((h, j) => { obj[h] = row[j]; });
+      obj._rowIndex = i + 2;
+      obj._sheet = 'Tracking';
+      return { success: true, order: obj };
+    }
+  }
+
+  return { success: false, error: 'Order not found' };
+}
+
+function addOrder(data) {
+  const orderSheet = getSheet(SHEETS.ORDERS);
+  const trackingSheet = getSheet(SHEETS.TRACKING);
+
+  const now = new Date();
+  const timestamp = Utilities.formatDate(now, 'Asia/Kolkata', 'yyyy-MM-dd HH:mm:ss');
+
+  // Get next order number
+  const lastRow = orderSheet.getLastRow();
+  let nextOrderNo = 1;
+  if (lastRow > 1) {
+    const lastVal = orderSheet.getRange(lastRow, 2).getValue();
+    nextOrderNo = (parseInt(lastVal) || 0) + 1;
+  }
+
+  // Orders columns: Timestamp, OrderNo, OrderedPlatform, AccountName, ProductName, SellerName, ProductLink, PlatformOrderID, PricePaid, Less, DealContactNo, MediatorName, OrderDate, ForWhom, UserID, BuyerLess, Notes, MediatorOrderForm, MediatorRefundForm, OrderScreenshot
+  const orderRow = [
+    timestamp,
+    nextOrderNo,
+    data.OrderedPlatform || '',
+    data.AccountName || '',
+    data.ProductName || '',
+    data.SellerName || '',
+    data.ProductLink || '',
+    data.PlatformOrderID || '',
+    data.PricePaid || 0,
+    data.Less || 0,
+    data.DealContactNo || '',
+    data.MediatorName || '',
+    data.OrderDate || '',
+    data.ForWhom || 'Self',
+    data.UserID || '',
+    data.BuyerLess || data.Less || 0,
+    data.Notes || '',
+    data.MediatorOrderForm || '',
+    data.MediatorRefundForm || '',
+    data.OrderScreenshot || ''
+  ];
+
+  orderSheet.appendRow(orderRow);
+
+  // Tracking columns: OrderNo, OrderedPlatform, AccountName, ProductName, PlatformOrderID, PricePaid, Less, ToGet, ActualGot, OrderStatus, OrderDate, DeliveryDate, ReviewDate, ReviewLiveDate, RefundFormDate, RefundDate, MediatorName, BuyerToget, BuyerActualGot, PaymentMethod, PaymentStatus, PaymentDate, UserID, BuyerLess, ForWhom, Notes, ReviewLink, OrderScreenshot
+  const toGet = (data.Less || 0);
+  const trackingRow = [
+    nextOrderNo,
+    data.OrderedPlatform || '',
+    data.AccountName || '',
+    data.ProductName || '',
+    data.PlatformOrderID || '',
+    data.PricePaid || 0,
+    data.Less || 0,
+    toGet,
+    0,
+    'Order Placed',
+    data.OrderDate || '',
+    '', '', '', '', '',
+    data.MediatorName || '',
+    data.BuyerLess || data.Less || 0,
+    0,
+    '',
+    'Pending payment',
+    '',
+    data.UserID || '',
+    data.BuyerLess || data.Less || 0,
+    data.ForWhom || 'Self',
+    data.Notes || '',
+    '',
+    data.OrderScreenshot || ''
+  ];
+
+  trackingSheet.appendRow(trackingRow);
+
+  // Send WhatsApp notification to buyer if ForWhom is a buyer
+  if (data.ForWhom && data.ForWhom !== 'Self' && data.BuyerMobile) {
+    sendOrderConfirmationWhatsApp(data);
+  }
+
+  // Send email notification
+  if (data.BuyerEmail) {
+    sendOrderConfirmationEmail(data);
+  }
+
+  return { success: true, orderNo: nextOrderNo, message: 'Order added successfully' };
+}
+
+function addOrderBuyer(data) {
+  const orderSheet = getSheet(SHEETS.ORDERS);
+  const trackingSheet = getSheet(SHEETS.TRACKING);
+
+  const now = new Date();
+  const timestamp = Utilities.formatDate(now, 'Asia/Kolkata', 'yyyy-MM-dd HH:mm:ss');
+
+  const lastRow = orderSheet.getLastRow();
+  let nextOrderNo = 1;
+  if (lastRow > 1) {
+    const lastVal = orderSheet.getRange(lastRow, 2).getValue();
+    nextOrderNo = (parseInt(lastVal) || 0) + 1;
+  }
+
+  const orderRow = [
+    timestamp,
+    nextOrderNo,
+    data.OrderedPlatform || '',
+    data.AccountName || '',
+    data.ProductName || '',
+    '', // SellerName - buyer doesn't fill
+    '', // ProductLink - buyer doesn't fill
+    data.PlatformOrderID || '',
+    data.PricePaid || 0,
+    0, // Less - admin fills
+    '', // DealContactNo
+    '', // MediatorName
+    data.OrderDate || '',
+    data.UserID || '', // ForWhom = buyer's UserID
+    data.UserID || '',
+    0, // BuyerLess - admin fills
+    data.Notes || '',
+    '', // MediatorOrderForm
+    '', // MediatorRefundForm
+    data.OrderScreenshot || ''
+  ];
+
+  orderSheet.appendRow(orderRow);
+
+  const trackingRow = [
+    nextOrderNo,
+    data.OrderedPlatform || '',
+    data.AccountName || '',
+    data.ProductName || '',
+    data.PlatformOrderID || '',
+    data.PricePaid || 0,
+    0, 0, 0,
+    'Order Placed',
+    data.OrderDate || '',
+    '', '', '', '', '',
+    '', 0, 0, '',
+    'Pending payment', '',
+    data.UserID || '',
+    0,
+    data.UserID || '',
+    data.Notes || '',
+    '',
+    data.OrderScreenshot || ''
+  ];
+
+  trackingSheet.appendRow(trackingRow);
+
+  return { success: true, orderNo: nextOrderNo, message: 'Order submitted successfully' };
+}
+
+function updateOrderStatus(data) {
+  const { orderNo, orderStatus, additionalData } = data;
+  const trackingSheet = getSheet(SHEETS.TRACKING);
+  const trackingData = trackingSheet.getDataRange().getValues();
+
+  for (let i = 1; i < trackingData.length; i++) {
+    if (String(trackingData[i][0]) === String(orderNo)) {
+      // Update OrderStatus (column 10 - index 9)
+      trackingSheet.getRange(i + 1, 10).setValue(orderStatus);
+
+      // Update date fields based on status
+      const now = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd');
+      switch (orderStatus) {
+        case 'Product Received':
+          trackingSheet.getRange(i + 1, 12).setValue(now); // DeliveryDate
+          break;
+        case 'Reviewed':
+          trackingSheet.getRange(i + 1, 13).setValue(now); // ReviewDate
+          break;
+        case 'Review Live':
+          trackingSheet.getRange(i + 1, 14).setValue(now); // ReviewLiveDate
+          break;
+        case 'Refund form filled':
+          trackingSheet.getRange(i + 1, 15).setValue(now); // RefundFormDate
+          break;
+        case 'Got Refund':
+          trackingSheet.getRange(i + 1, 16).setValue(now); // RefundDate
+          // Get RefundFormDate to calculate days
+          const refundFormDate = trackingData[i][14];
+          if (refundFormDate) {
+            const days = Math.floor((new Date(now) - new Date(refundFormDate)) / (1000 * 60 * 60 * 24));
+            // Store days in Notes or a custom field
+          }
+          // Send WhatsApp notification
+          sendRefundWhatsApp(trackingData[i], additionalData);
+          // Send email notification
+          sendRefundEmail(trackingData[i], additionalData);
+          break;
+      }
+
+      // Update additional data
+      if (additionalData) {
+        if (additionalData.ReviewLink) trackingSheet.getRange(i + 1, 27).setValue(additionalData.ReviewLink);
+        if (additionalData.ActualGot) trackingSheet.getRange(i + 1, 9).setValue(additionalData.ActualGot);
+        if (additionalData.BuyerActualGot) trackingSheet.getRange(i + 1, 19).setValue(additionalData.BuyerActualGot);
+      }
+
+      return { success: true, message: 'Order status updated to: ' + orderStatus };
+    }
+  }
+  return { success: false, error: 'Order not found in tracking' };
+}
+
+function updatePaymentStatus(data) {
+  const { orderNo, paymentStatus, paymentMethod, paymentDate, actualGot, buyerActualGot, notes } = data;
+  const trackingSheet = getSheet(SHEETS.TRACKING);
+  const trackingData = trackingSheet.getDataRange().getValues();
+
+  for (let i = 1; i < trackingData.length; i++) {
+    if (String(trackingData[i][0]) === String(orderNo)) {
+      trackingSheet.getRange(i + 1, 21).setValue(paymentStatus); // PaymentStatus
+
+      if (paymentMethod) trackingSheet.getRange(i + 1, 20).setValue(paymentMethod); // PaymentMethod
+      if (paymentDate) trackingSheet.getRange(i + 1, 22).setValue(paymentDate); // PaymentDate
+      if (actualGot) trackingSheet.getRange(i + 1, 9).setValue(actualGot); // ActualGot
+      if (buyerActualGot) trackingSheet.getRange(i + 1, 19).setValue(buyerActualGot); // BuyerActualGot
+      if (notes) trackingSheet.getRange(i + 1, 26).setValue(notes); // Notes
+
+      // Send WhatsApp notification for paid
+      if (paymentStatus === 'Paid') {
+        sendPaymentWhatsApp(trackingData[i], data);
+        sendPaymentEmail(trackingData[i], data);
+      }
+
+      return { success: true, message: 'Payment status updated' };
+    }
+  }
+  return { success: false, error: 'Order not found' };
+}
+
+function getNextOrderNo() {
+  const sheet = getSheet(SHEETS.ORDERS);
+  const lastRow = sheet.getLastRow();
+  let nextNo = 1;
+  if (lastRow > 1) {
+    const lastVal = sheet.getRange(lastRow, 2).getValue();
+    nextNo = (parseInt(lastVal) || 0) + 1;
+  }
+  return { success: true, nextOrderNo: nextNo };
+}
+
+function searchOrders(data) {
+  const { query, filter, paymentFilter, dateFrom, dateTo, amountMin, amountMax } = data;
+  const ordersData = getSheetData(SHEETS.ORDERS);
+  const trackingData = getSheetData(SHEETS.TRACKING);
+
+  let results = [];
+
+  for (let i = 0; i < ordersData.rows.length; i++) {
+    const orderRow = ordersData.rows[i];
+    const orderObj = {};
+    ordersData.headers.forEach((h, j) => { orderObj[h] = orderRow[j]; });
+    orderObj._rowIndex = i + 2;
+
+    // Get matching tracking data
+    const orderNo = String(orderRow[1]);
+    for (let j = 0; j < trackingData.rows.length; j++) {
+      if (String(trackingData.rows[j][0]) === orderNo) {
+        const trackObj = {};
+        trackingData.headers.forEach((h, k) => { trackObj[h] = trackingData.rows[j][k]; });
+        orderObj.tracking = trackObj;
+        orderObj._trackingRowIndex = j + 2;
+        break;
+      }
+    }
+
+    // Apply filters
+    let include = true;
+
+    // Status filter (exclude refunded if "Pending" filter)
+    if (filter === 'pending') {
+      if (orderObj.tracking && (orderObj.tracking.OrderStatus === 'Got Refund' || orderObj.tracking.PaymentStatus === 'Paid')) {
+        include = false;
+      }
+    } else if (filter && filter !== 'all') {
+      if (orderObj.tracking && orderObj.tracking.OrderStatus !== filter) {
+        include = false;
+      }
+    }
+
+    // Payment filter
+    if (paymentFilter && paymentFilter !== 'all') {
+      if (orderObj.tracking && orderObj.tracking.PaymentStatus !== paymentFilter) {
+        include = false;
+      }
+    }
+
+    // Date filter
+    if (dateFrom || dateTo) {
+      const orderDate = orderObj.tracking ? new Date(orderObj.tracking.PaymentDate || orderObj.OrderDate) : new Date(orderObj.OrderDate);
+      if (dateFrom && orderDate < new Date(dateFrom)) include = false;
+      if (dateTo && orderDate > new Date(dateTo)) include = false;
+    }
+
+    // Amount filter
+    if (amountMin || amountMax) {
+      const pricePaid = parseFloat(orderObj.PricePaid || 0);
+      if (amountMin && pricePaid < parseFloat(amountMin)) include = false;
+      if (amountMax && pricePaid > parseFloat(amountMax)) include = false;
+    }
+
+    // Text search
+    if (query) {
+      const searchStr = JSON.stringify(orderObj).toLowerCase();
+      if (!searchStr.includes(query.toLowerCase())) include = false;
+    }
+
+    if (include) results.push(orderObj);
+  }
+
+  return { success: true, orders: results, total: results.length };
+}
+
+function getBuyerOrders(data) {
+  const { userId } = data;
+  const trackingData = getSheetData(SHEETS.TRACKING);
+  const ordersData = getSheetData(SHEETS.ORDERS);
+
+  let results = [];
+
+  for (let i = 0; i < trackingData.rows.length; i++) {
+    const trackRow = trackingData.rows[i];
+    const trackUserId = String(trackRow[22] || '').trim(); // UserID column
+    const forWhom = String(trackRow[24] || '').trim(); // ForWhom column
+
+    if (trackUserId === String(userId).trim() || forWhom === String(userId).trim()) {
+      const trackObj = {};
+      trackingData.headers.forEach((h, j) => { trackObj[h] = trackRow[j]; });
+      trackObj._rowIndex = i + 2;
+
+      // Find matching order
+      const orderNo = String(trackRow[0]);
+      for (let j = 0; j < ordersData.rows.length; j++) {
+        if (String(ordersData.rows[j][1]) === orderNo) {
+          const orderObj = {};
+          ordersData.headers.forEach((h, k) => { orderObj[h] = ordersData.rows[j][k]; });
+          trackObj.orderDetails = orderObj;
+          break;
+        }
+      }
+      results.push(trackObj);
+    }
+  }
+
+  return { success: true, orders: results, total: results.length };
+}
+
+function getMediatorOrders(data) {
+  const { mediatorName } = data;
+  const trackingData = getSheetData(SHEETS.TRACKING);
+  const ordersData = getSheetData(SHEETS.ORDERS);
+
+  let results = [];
+  let totalLess = 0;
+  let totalRefund = 0;
+
+  for (let i = 0; i < trackingData.rows.length; i++) {
+    const trackRow = trackingData.rows[i];
+    const rowMediator = String(trackRow[16] || '').trim(); // MediatorName column
+
+    if (rowMediator === String(mediatorName).trim()) {
+      const trackObj = {};
+      trackingData.headers.forEach((h, j) => { trackObj[h] = trackRow[j]; });
+      trackObj._rowIndex = i + 2;
+
+      // Find matching order
+      const orderNo = String(trackRow[0]);
+      for (let j = 0; j < ordersData.rows.length; j++) {
+        if (String(ordersData.rows[j][1]) === orderNo) {
+          const orderObj = {};
+          ordersData.headers.forEach((h, k) => { orderObj[h] = ordersData.rows[j][k]; });
+          trackObj.orderDetails = orderObj;
+          break;
+        }
+      }
+
+      totalLess += parseFloat(trackRow[6] || 0); // Less amount
+      if (trackRow[9] === 'Got Refund') {
+        totalRefund += parseFloat(trackRow[8] || 0); // ActualGot
+      }
+
+      results.push(trackObj);
+    }
+  }
+
+  return { success: true, orders: results, total: results.length, totalLess: totalLess, totalRefund: totalRefund };
+}
+
+function getRecentPayments(data) {
+  const { dateFrom, dateTo, amount } = data;
+  const trackingData = getSheetData(SHEETS.TRACKING);
+
+  let results = [];
+
+  for (let i = 0; i < trackingData.rows.length; i++) {
+    const row = trackingData.rows[i];
+    const paymentStatus = String(row[20] || '').trim();
+    const paymentDate = row[21] ? new Date(row[21]) : null;
+    const actualGot = parseFloat(row[8] || 0);
+
+    if (paymentStatus === 'Paid') {
+      let include = true;
+
+      if (dateFrom && paymentDate && paymentDate < new Date(dateFrom)) include = false;
+      if (dateTo && paymentDate && paymentDate > new Date(dateTo)) include = false;
+      if (amount && actualGot !== parseFloat(amount)) include = false;
+
+      if (include) {
+        const obj = {};
+        trackingData.headers.forEach((h, j) => { obj[h] = row[j]; });
+        results.push(obj);
+      }
+    }
+  }
+
+  return { success: true, payments: results, total: results.length };
+}
+
+function updateOrderDetails(data) {
+  const { orderNo, field, value } = data;
+  const orderSheet = getSheet(SHEETS.ORDERS);
+  const orderData = orderSheet.getDataRange().getValues();
+
+  const fieldMap = {
+    'OrderedPlatform': 3, 'AccountName': 4, 'ProductName': 5, 'SellerName': 6,
+    'ProductLink': 7, 'PlatformOrderID': 8, 'PricePaid': 9, 'Less': 10,
+    'DealContactNo': 11, 'MediatorName': 12, 'OrderDate': 13, 'ForWhom': 14,
+    'UserID': 15, 'BuyerLess': 16, 'Notes': 17, 'MediatorOrderForm': 18,
+    'MediatorRefundForm': 19, 'OrderScreenshot': 20
+  };
+
+  const colIndex = fieldMap[field];
+  if (!colIndex) return { success: false, error: 'Invalid field' };
+
+  for (let i = 1; i < orderData.length; i++) {
+    if (String(orderData[i][1]) === String(orderNo)) {
+      orderSheet.getRange(i + 1, colIndex).setValue(value);
+      return { success: true, message: 'Order updated' };
+    }
+  }
+  return { success: false, error: 'Order not found' };
+}
+
+// ===== TRACKING =====
+function trackOrder(data) {
+  const { platformOrderId } = data;
+  const trackingData = getSheetData(SHEETS.TRACKING);
+
+  for (let i = 0; i < trackingData.rows.length; i++) {
+    const row = trackingData.rows[i];
+    if (String(row[4] || '').trim() === String(platformOrderId).trim()) {
+      const obj = {};
+      trackingData.headers.forEach((h, j) => { obj[h] = row[j]; });
+      return { success: true, tracking: obj };
+    }
+  }
+
+  // Also try matching by OrderNo
+  for (let i = 0; i < trackingData.rows.length; i++) {
+    const row = trackingData.rows[i];
+    if (String(row[0]) === String(platformOrderId).trim()) {
+      const obj = {};
+      trackingData.headers.forEach((h, j) => { obj[h] = row[j]; });
+      return { success: true, tracking: obj };
+    }
+  }
+
+  return { success: false, error: 'Order not found. Please check the Order ID.' };
+}
+
+// ===== DROPDOWNS =====
+function getDropdowns() {
+  const platformSheet = getSheet(SHEETS.PLATFORM);
+  const mediatorSheet = getSheet(SHEETS.MEDIATOR);
+  const accountsSheet = getSheet(SHEETS.ACCOUNTS);
+
+  const platformData = platformSheet.getDataRange().getValues();
+  const mediatorData = mediatorSheet.getDataRange().getValues();
+  const accountsData = accountsSheet.getDataRange().getValues();
+
+  // Platform data: column headers define categories
+  const platforms = platformData.slice(1).map(r => r[0]).filter(v => v);
+  const orderStatuses = platformData.length > 0 && platformData[0][1] ?
+    platformData.slice(1).map(r => r[1]).filter(v => v) :
+    ['Order Placed', 'Product Received', 'Reviewed', 'Review Live', 'Refund form filled', 'Got Refund'];
+  const contactNos = platformData.length > 0 && platformData[0][2] ?
+    platformData.slice(1).map(r => r[2]).filter(v => v) :
+    ['7004984949', '8271066951', '8228953219', '8541902293'];
+
+  const mediators = mediatorData.slice(1).map(r => ({
+    name: r[0] || '',
+    contact: r[1] || '',
+    whatsapp: r[2] || ''
+  })).filter(v => v.name);
+
+  const accounts = accountsData.slice(1).map(r => ({
+    userId: r[0] || '',
+    name: r[1] || '',
+    accountType: r[2] || '',
+    mobile: r[3] || '',
+    whatsapp: r[4] || '',
+    parentId: r[5] || '',
+    email: r[6] || '',
+    role: r[7] || ''
+  })).filter(v => v.name);
+
+  return {
+    success: true,
+    platforms: platforms,
+    orderStatuses: orderStatuses,
+    contactNos: contactNos,
+    mediators: mediators,
+    accounts: accounts
+  };
+}
+
+function getAccountsByParent(data) {
+  const { parentId } = data;
+  const accountsData = getSheetData(SHEETS.ACCOUNTS);
+
+  const results = accountsData.rows
+    .filter(row => String(row[5] || '').trim() === String(parentId).trim())
+    .map(row => ({
+      userId: row[0],
+      name: row[1],
+      accountType: row[2],
+      mobile: row[3],
+      email: row[6]
+    }));
+
+  return { success: true, accounts: results };
+}
+
+function getUserByAccount(data) {
+  const { accountName } = data;
+  const accountsData = getSheetData(SHEETS.ACCOUNTS);
+
+  for (let i = 0; i < accountsData.rows.length; i++) {
+    const row = accountsData.rows[i];
+    if (String(row[1] || '').trim() === String(accountName).trim()) {
+      return {
+        success: true,
+        userId: row[0],
+        name: row[1],
+        parentId: row[5],
+        mobile: row[3],
+        email: row[6]
+      };
+    }
+  }
+  return { success: false, error: 'Account not found' };
+}
+
+// ===== ACCOUNTS / MEDIATORS / BUYERS =====
+function getAllAccounts() {
+  const accountsData = getSheetData(SHEETS.ACCOUNTS);
+  const accounts = accountsData.rows.map((row, idx) => ({
+    userId: row[0],
+    name: row[1],
+    accountType: row[2],
+    mobile: row[3],
+    whatsapp: row[4],
+    parentId: row[5],
+    email: row[6],
+    role: row[7],
+    _rowIndex: idx + 2
+  }));
+  return { success: true, accounts: accounts };
+}
+
+function addMediator(data) {
+  const mediatorSheet = getSheet(SHEETS.MEDIATOR);
+  mediatorSheet.appendRow([data.name, data.contact, data.whatsapp || data.contact]);
+  return { success: true, message: 'Mediator added successfully' };
+}
+
+function addBuyer(data) {
+  const accountsSheet = getSheet(SHEETS.ACCOUNTS);
+  const userId = 'U' + new Date().getTime();
+  accountsSheet.appendRow([
+    userId,
+    data.name,
+    'buyer',
+    data.mobile,
+    data.mobile,
+    data.parentId || '',
+    data.email || '',
+    'buyer',
+    data.password || data.mobile
+  ]);
+  return { success: true, userId: userId, message: 'Buyer added successfully' };
+}
+
+function getMediators() {
+  const mediatorData = getSheetData(SHEETS.MEDIATOR);
+  const mediators = mediatorData.rows.map(r => ({
+    name: r[0],
+    contact: r[1],
+    whatsapp: r[2]
+  })).filter(v => v.name);
+  return { success: true, mediators: mediators };
+}
+
+function getBuyers() {
+  const accountsData = getSheetData(SHEETS.ACCOUNTS);
+  const buyers = accountsData.rows
+    .filter(r => String(r[7] || '').trim().toLowerCase() === 'buyer')
+    .map(r => ({
+      userId: r[0],
+      name: r[1],
+      mobile: r[3],
+      email: r[6],
+      parentId: r[5]
+    }));
+  return { success: true, buyers: buyers };
+}
+
+function updateAccount(data) {
+  const accountsSheet = getSheet(SHEETS.ACCOUNTS);
+  const sheetData = accountsSheet.getDataRange().getValues();
+  const { userId, field, value } = data;
+
+  const fieldMap = {
+    'name': 2, 'accountType': 3, 'mobile': 4, 'whatsapp': 5,
+    'parentId': 6, 'email': 7, 'role': 8, 'password': 9
+  };
+
+  const colIndex = fieldMap[field];
+  if (!colIndex) return { success: false, error: 'Invalid field' };
+
+  for (let i = 1; i < sheetData.length; i++) {
+    if (String(sheetData[i][0]) === String(userId)) {
+      accountsSheet.getRange(i + 1, colIndex).setValue(value);
+      return { success: true, message: 'Account updated' };
+    }
+  }
+  return { success: false, error: 'Account not found' };
+}
+
+// ===== DEALS =====
+function getDeals(data) {
+  const dealsData = getSheetData(SHEETS.DEALS);
+  let deals = dealsData.rows.map((row, idx) => ({
+    dealId: row[0],
+    title: row[1],
+    platform: row[2],
+    productUrl: row[3],
+    price: row[4],
+    lessAmount: row[5],
+    instructions: row[6],
+    imageUrl: row[7],
+    status: row[8],
+    createdAt: row[9],
+    _rowIndex: idx + 2
+  })).filter(v => v.title);
+
+  // Filter active deals only for public
+  if (!data || !data.admin) {
+    deals = deals.filter(d => d.status === 'active' || d.status === 'Active');
+  }
+
+  return { success: true, deals: deals, total: deals.length };
+}
+
+function addDeal(data) {
+  const dealsSheet = getSheet(SHEETS.DEALS);
+  const dealId = 'D' + new Date().getTime();
+  const now = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd HH:mm:ss');
+
+  dealsSheet.appendRow([
+    dealId,
+    data.title || '',
+    data.platform || '',
+    data.productUrl || '',
+    data.price || 0,
+    data.lessAmount || 0,
+    data.instructions || '',
+    data.imageUrl || '',
+    data.status || 'active',
+    now
+  ]);
+
+  return { success: true, dealId: dealId, message: 'Deal added' };
+}
+
+function updateDeal(data) {
+  const dealsSheet = getSheet(SHEETS.DEALS);
+  const dealsData = dealsSheet.getDataRange().getValues();
+  const { dealId, field, value } = data;
+
+  const fieldMap = {
+    'title': 2, 'platform': 3, 'productUrl': 4, 'price': 5,
+    'lessAmount': 6, 'instructions': 7, 'imageUrl': 8, 'status': 9
+  };
+
+  const colIndex = fieldMap[field];
+  if (!colIndex) return { success: false, error: 'Invalid field' };
+
+  for (let i = 1; i < dealsData.length; i++) {
+    if (String(dealsData[i][0]) === String(dealId)) {
+      dealsSheet.getRange(i + 1, colIndex).setValue(value);
+      return { success: true, message: 'Deal updated' };
+    }
+  }
+  return { success: false, error: 'Deal not found' };
+}
+
+function deleteDeal(data) {
+  const dealsSheet = getSheet(SHEETS.DEALS);
+  const dealsData = dealsSheet.getDataRange().getValues();
+
+  for (let i = 1; i < dealsData.length; i++) {
+    if (String(dealsData[i][0]) === String(data.dealId)) {
+      dealsSheet.deleteRow(i + 1);
+      return { success: true, message: 'Deal deleted' };
+    }
+  }
+  return { success: false, error: 'Deal not found' };
+}
+
+// ===== DASHBOARD STATS =====
+function getDashboardStats() {
+  const ordersData = getSheetData(SHEETS.ORDERS);
+  const trackingData = getSheetData(SHEETS.TRACKING);
+
+  let totalOrders = ordersData.rows.length;
+  let totalSpent = 0, totalLess = 0, totalRefund = 0;
+  let pendingOrders = 0, completedOrders = 0, paidOrders = 0;
+  let pendingPayment = 0;
+  let todayOrders = 0;
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  for (let i = 0; i < trackingData.rows.length; i++) {
+    const row = trackingData.rows[i];
+    totalSpent += parseFloat(row[5] || 0); // PricePaid
+    totalLess += parseFloat(row[6] || 0); // Less
+    totalRefund += parseFloat(row[8] || 0); // ActualGot
+
+    const status = String(row[9] || '');
+    const paymentStatus = String(row[20] || '');
+
+    if (status === 'Got Refund') completedOrders++;
+    else pendingOrders++;
+
+    if (paymentStatus === 'Paid') paidOrders++;
+    else pendingPayment++;
+
+    // Today's orders
+    const orderDate = row[10] ? new Date(row[10]) : null;
+    if (orderDate && orderDate >= today) todayOrders++;
+  }
+
+  return {
+    success: true,
+    stats: {
+      totalOrders: totalOrders,
+      totalSpent: totalSpent,
+      totalLess: totalLess,
+      totalRefund: totalRefund,
+      pendingOrders: pendingOrders,
+      completedOrders: completedOrders,
+      paidOrders: paidOrders,
+      pendingPayment: pendingPayment,
+      todayOrders: todayOrders
+    }
+  };
+}
+
+// ===== DEAL REQUEST (Server-side — hides admin number) =====
+function requestDealAction(data) {
+  const { buyerName, buyerMobile, dealTitle, dealId } = data;
+  const message = `🛒 *Deal Request*
+
+👤 Buyer: ${buyerName || 'Unknown'}
+📱 Mobile: ${buyerMobile || 'Unknown'}
+🔥 Deal: ${dealTitle || 'Unknown'}
+🆔 Deal ID: ${dealId || 'N/A'}
+⏰ Time: ${Utilities.formatDate(new Date(), 'Asia/Kolkata', 'dd-MMM-yyyy HH:mm')}`;
+
+  // Admin WhatsApp is stored ONLY on server — never sent to browser
+  const result = sendWhatsApp({ to: ADMIN_WHATSAPP, message: message });
+  return { success: true, message: 'Deal request sent to admin!' };
+}
+
+// ===== WHATSAPP (CallMeBot) =====
+function sendWhatsApp(data) {
+  const { to, message } = data;
+  const apiKey = CALLMEBOT_API_KEY;
+  const phone = to.replace(/[^0-9]/g, '');
+
+  const url = 'https://api.callmebot.com/whatsapp.php?phone=' + phone +
+    '&text=' + encodeURIComponent(message) + '&apikey=' + apiKey;
+
+  try {
+    UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    return { success: true, message: 'WhatsApp sent' };
+  } catch (err) {
+    return { success: false, error: err.toString() };
+  }
+}
+
+function sendOrderConfirmationWhatsApp(orderData) {
+  const buyerMobile = orderData.BuyerMobile || '';
+  if (!buyerMobile) return;
+
+  const message = `🛒 *SastaDeal - Order Confirmation*
+
+📋 Order No: ${orderData.OrderNo || orderData.nextOrderNo}
+📅 Date: ${orderData.OrderDate}
+🏪 Platform: ${orderData.OrderedPlatform}
+👤 Account: ${orderData.AccountName}
+📦 Product: ${orderData.ProductName}
+🔗 Link: ${orderData.ProductLink || 'N/A'}
+🆔 Order ID: ${orderData.PlatformOrderID}
+💰 Price: ₹${orderData.PricePaid}
+💸 Your Less: ₹${orderData.BuyerLess || orderData.Less || 0}
+👤 UserID: ${orderData.UserID}
+📝 Notes: ${orderData.Notes || 'N/A'}
+
+✅ Order registered successfully!
+_SastaDeal - Best Deals Tracker_`;
+
+  sendWhatsApp({ to: buyerMobile, message: message });
+}
+
+function sendRefundWhatsApp(trackingRow, additionalData) {
+  // Get buyer mobile from accounts
+  const userId = String(trackingRow[22] || '');
+  const buyerLess = trackingRow[23] || 0;
+  const buyerToGet = trackingRow[17] || 0;
+
+  const accountsData = getSheetData(SHEETS.ACCOUNTS);
+  let buyerMobile = '';
+
+  for (let i = 0; i < accountsData.rows.length; i++) {
+    if (String(accountsData.rows[i][0]) === userId) {
+      buyerMobile = accountsData.rows[i][3];
+      break;
+    }
+  }
+
+  if (!buyerMobile) return;
+
+  const message = `💰 *SastaDeal - Refund Received!*
+
+📋 Order No: ${trackingRow[0]}
+📅 Date: ${trackingRow[10]}
+🏪 Platform: ${trackingRow[1]}
+👤 Account: ${trackingRow[2]}
+📦 Product: ${trackingRow[3]}
+🆔 Order ID: ${trackingRow[4]}
+💰 Price: ₹${trackingRow[5]}
+💸 Your Less: ₹${buyerLess}
+✅ To Get: ₹${buyerToGet}
+
+🎉 Refund has been processed!
+_SastaDeal - Best Deals Tracker_`;
+
+  sendWhatsApp({ to: buyerMobile, message: message });
+}
+
+function sendPaymentWhatsApp(trackingRow, paymentData) {
+  const userId = String(trackingRow[22] || '');
+  const buyerLess = trackingRow[23] || 0;
+  const buyerToGet = trackingRow[17] || 0;
+  const buyerActualGot = paymentData.buyerActualGot || trackingRow[18] || 0;
+
+  const accountsData = getSheetData(SHEETS.ACCOUNTS);
+  let buyerMobile = '';
+
+  for (let i = 0; i < accountsData.rows.length; i++) {
+    if (String(accountsData.rows[i][0]) === userId) {
+      buyerMobile = accountsData.rows[i][3];
+      break;
+    }
+  }
+
+  if (!buyerMobile) return;
+
+  const message = `✅ *SastaDeal - Payment Sent!*
+
+📋 Order No: ${trackingRow[0]}
+📅 Date: ${trackingRow[10]}
+🏪 Platform: ${trackingRow[1]}
+👤 Account: ${trackingRow[2]}
+📦 Product: ${trackingRow[3]}
+🆔 Order ID: ${trackingRow[4]}
+💰 Price: ₹${trackingRow[5]}
+💸 Your Less: ₹${buyerLess}
+✅ To Get: ₹${buyerToGet}
+💵 You Got: ₹${buyerActualGot}
+💳 Method: ${paymentData.paymentMethod || 'N/A'}
+📝 Notes: ${paymentData.notes || 'N/A'}
+
+🎉 Payment has been sent! Check your account.
+_SastaDeal - Best Deals Tracker_`;
+
+  sendWhatsApp({ to: buyerMobile, message: message });
+}
+
+// ===== EMAIL NOTIFICATIONS =====
+function sendOrderConfirmationEmail(orderData) {
+  const buyerEmail = orderData.BuyerEmail || '';
+  if (!buyerEmail) return;
+
+  const htmlBody = `
+    <div style="font-family:Arial,sans-serif;max-width:500px;margin:0 auto;background:#0d1526;color:#e2e8f0;padding:20px;border-radius:12px;">
+      <h2 style="color:#3b82f6;">🛒 SastaDeal - Order Confirmation</h2>
+      <table style="width:100%;border-collapse:collapse;">
+        <tr><td style="padding:8px;color:#94a3b8;">Order No:</td><td style="padding:8px;font-weight:bold;">${orderData.OrderNo || orderData.nextOrderNo}</td></tr>
+        <tr><td style="padding:8px;color:#94a3b8;">Date:</td><td style="padding:8px;">${orderData.OrderDate}</td></tr>
+        <tr><td style="padding:8px;color:#94a3b8;">Platform:</td><td style="padding:8px;">${orderData.OrderedPlatform}</td></tr>
+        <tr><td style="padding:8px;color:#94a3b8;">Account:</td><td style="padding:8px;">${orderData.AccountName}</td></tr>
+        <tr><td style="padding:8px;color:#94a3b8;">Product:</td><td style="padding:8px;">${orderData.ProductName}</td></tr>
+        <tr><td style="padding:8px;color:#94a3b8;">Order ID:</td><td style="padding:8px;">${orderData.PlatformOrderID}</td></tr>
+        <tr><td style="padding:8px;color:#94a3b8;">Price:</td><td style="padding:8px;">₹${orderData.PricePaid}</td></tr>
+        <tr><td style="padding:8px;color:#94a3b8;">Your Less:</td><td style="padding:8px;font-weight:bold;color:#10b981;">₹${orderData.BuyerLess || orderData.Less || 0}</td></tr>
+        <tr><td style="padding:8px;color:#94a3b8;">UserID:</td><td style="padding:8px;">${orderData.UserID}</td></tr>
+      </table>
+      <p style="margin-top:20px;color:#64748b;font-size:12px;">SastaDeal - Best Deals Tracker</p>
+    </div>
+  `;
+
+  try {
+    GmailApp.sendEmail(buyerEmail, 'SastaDeal - Order Confirmation', 'Your order has been registered.', { htmlBody: htmlBody });
+  } catch (e) {
+    Logger.log('Email error: ' + e.toString());
+  }
+}
+
+function sendRefundEmail(trackingRow, additionalData) {
+  const userId = String(trackingRow[22] || '');
+  const accountsData = getSheetData(SHEETS.ACCOUNTS);
+  let buyerEmail = '';
+
+  for (let i = 0; i < accountsData.rows.length; i++) {
+    if (String(accountsData.rows[i][0]) === userId) {
+      buyerEmail = accountsData.rows[i][6];
+      break;
+    }
+  }
+
+  if (!buyerEmail) return;
+
+  const htmlBody = `
+    <div style="font-family:Arial,sans-serif;max-width:500px;margin:0 auto;background:#0d1526;color:#e2e8f0;padding:20px;border-radius:12px;">
+      <h2 style="color:#10b981;">💰 SastaDeal - Refund Received!</h2>
+      <table style="width:100%;border-collapse:collapse;">
+        <tr><td style="padding:8px;color:#94a3b8;">Order No:</td><td style="padding:8px;font-weight:bold;">${trackingRow[0]}</td></tr>
+        <tr><td style="padding:8px;color:#94a3b8;">Product:</td><td style="padding:8px;">${trackingRow[3]}</td></tr>
+        <tr><td style="padding:8px;color:#94a3b8;">Price:</td><td style="padding:8px;">₹${trackingRow[5]}</td></tr>
+        <tr><td style="padding:8px;color:#94a3b8;">To Get:</td><td style="padding:8px;font-weight:bold;color:#10b981;">₹${trackingRow[17]}</td></tr>
+      </table>
+      <p style="margin-top:20px;color:#64748b;font-size:12px;">SastaDeal - Best Deals Tracker</p>
+    </div>
+  `;
+
+  try {
+    GmailApp.sendEmail(buyerEmail, 'SastaDeal - Refund Received', 'Your refund has been processed.', { htmlBody: htmlBody });
+  } catch (e) {
+    Logger.log('Email error: ' + e.toString());
+  }
+}
+
+function sendPaymentEmail(trackingRow, paymentData) {
+  const userId = String(trackingRow[22] || '');
+  const accountsData = getSheetData(SHEETS.ACCOUNTS);
+  let buyerEmail = '';
+
+  for (let i = 0; i < accountsData.rows.length; i++) {
+    if (String(accountsData.rows[i][0]) === userId) {
+      buyerEmail = accountsData.rows[i][6];
+      break;
+    }
+  }
+
+  if (!buyerEmail) return;
+
+  const htmlBody = `
+    <div style="font-family:Arial,sans-serif;max-width:500px;margin:0 auto;background:#0d1526;color:#e2e8f0;padding:20px;border-radius:12px;">
+      <h2 style="color:#10b981;">✅ SastaDeal - Payment Sent!</h2>
+      <table style="width:100%;border-collapse:collapse;">
+        <tr><td style="padding:8px;color:#94a3b8;">Order No:</td><td style="padding:8px;font-weight:bold;">${trackingRow[0]}</td></tr>
+        <tr><td style="padding:8px;color:#94a3b8;">Product:</td><td style="padding:8px;">${trackingRow[3]}</td></tr>
+        <tr><td style="padding:8px;color:#94a3b8;">To Get:</td><td style="padding:8px;">₹${trackingRow[17]}</td></tr>
+        <tr><td style="padding:8px;color:#94a3b8;">You Got:</td><td style="padding:8px;font-weight:bold;color:#10b981;">₹${paymentData.buyerActualGot || trackingRow[18]}</td></tr>
+        <tr><td style="padding:8px;color:#94a3b8;">Method:</td><td style="padding:8px;">${paymentData.paymentMethod || 'N/A'}</td></tr>
+      </table>
+      <p style="margin-top:20px;color:#64748b;font-size:12px;">SastaDeal - Best Deals Tracker</p>
+    </div>
+  `;
+
+  try {
+    GmailApp.sendEmail(buyerEmail, 'SastaDeal - Payment Sent', 'Your payment has been sent.', { htmlBody: htmlBody });
+  } catch (e) {
+    Logger.log('Email error: ' + e.toString());
+  }
+}
+
+function sendEmailNotification(data) {
+  const { to, subject, body, htmlBody } = data;
+  try {
+    GmailApp.sendEmail(to, subject, body || '', htmlBody ? { htmlBody: htmlBody } : {});
+    return { success: true, message: 'Email sent' };
+  } catch (e) {
+    return { success: false, error: e.toString() };
+  }
+}
+
+function sendManualEmail(data) {
+  const { to, subject, body, orderNo } = data;
+  let emailBody = body || '';
+
+  // If order number provided, auto-fill order details
+  if (orderNo) {
+    const trackingData = getSheetData(SHEETS.TRACKING);
+    for (let i = 0; i < trackingData.rows.length; i++) {
+      if (String(trackingData.rows[i][0]) === String(orderNo)) {
+        const row = trackingData.rows[i];
+        emailBody += `\n\n--- Order Details ---\n`;
+        emailBody += `Order No: ${row[0]}\n`;
+        emailBody += `Product: ${row[3]}\n`;
+        emailBody += `Price: ₹${row[5]}\n`;
+        emailBody += `BuyerLess: ₹${row[23]}\n`;
+        emailBody += `Order Status: ${row[9]}\n`;
+        emailBody += `Payment Status: ${row[20]}\n`;
+        break;
+      }
+    }
+  }
+
+  try {
+    GmailApp.sendEmail(to, subject || 'SastaDeal', emailBody);
+    return { success: true, message: 'Email sent successfully' };
+  } catch (e) {
+    return { success: false, error: e.toString() };
+  }
+}
+
+function sendQueryEmail(data) {
+  const { from, fromName, orderNo, subject, message, adminEmail } = data;
+  const to = adminEmail || 'santoshkumar@gmail.com';
+
+  const emailBody = `
+Query from: ${fromName || 'Buyer'}
+Contact: ${from}
+Order No: ${orderNo}
+Subject: ${subject || 'Query'}
+
+Message:
+${message}
+  `;
+
+  try {
+    GmailApp.sendEmail(to, `SastaDeal Query: ${subject || 'Buyer Query'}`, emailBody);
+    return { success: true, message: 'Query sent successfully' };
+  } catch (e) {
+    return { success: false, error: e.toString() };
+  }
+}
+
+// ===== IMAGE UPLOAD =====
+function uploadImage(data) {
+  const { imageBase64, fileName } = data;
+
+  try {
+    const folder = DriveApp.getFolderById(DRIVE_FOLDER_ID);
+    const contentType = 'image/jpeg';
+    const raw = Utilities.base64Decode(imageBase64.split(',')[1] || imageBase64);
+    const blob = Utilities.newBlob(raw, contentType, fileName || ('sastadeal_' + new Date().getTime() + '.jpg'));
+    const file = folder.createFile(blob);
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+
+    const fileId = file.getId();
+    const fileUrl = 'https://drive.google.com/uc?id=' + fileId;
+
+    return { success: true, fileId: fileId, fileUrl: fileUrl };
+  } catch (err) {
+    return { success: false, error: err.toString() };
+  }
+}
+
+// ===== FETCH BY PLATFORM ORDER ID =====
+function fetchByPlatformOrderID(data) {
+  const { platformOrderId } = data;
+  const ordersData = getSheetData(SHEETS.ORDERS);
+
+  for (let i = 0; i < ordersData.rows.length; i++) {
+    const row = ordersData.rows[i];
+    if (String(row[7] || '').trim() === String(platformOrderId).trim()) {
+      const obj = {};
+      ordersData.headers.forEach((h, j) => { obj[h] = row[j]; });
+      return { success: true, order: obj, found: true };
+    }
+  }
+
+  return { success: true, found: false, message: 'PlatformOrderID not found in records' };
+}
